@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "[49,)"
+license = "MIT Licence"
+
+[[mods]]
+modId = "underwatertorches_selftest"
+version = "1.0.0"
+displayName = "UnderwaterTorches Selftest"
+description = '''
+Nur für automatische Tests. Wird nie veröffentlicht.
+'''
+
+[[dependencies.underwatertorches_selftest]]
+modId = "underwatertorches"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

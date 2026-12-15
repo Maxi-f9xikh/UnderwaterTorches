@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "de.maxi.underwatertorches.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "RedstoneTorchBlockMixin",
+    "TorchBlockMixin",
+    "TorchNeighborUpdateMixin",
+    "WallTorchBlocksMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

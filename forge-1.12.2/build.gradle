@@ -1,0 +1,108 @@
+plugins {
+    id 'java'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.4'
+}
+
+// --- Testmodus (siehe README, Abschnitt "Testen") ---------------------------------------
+// -Pselftest           runObfClient/runObfServer laufen als automatischer Test. Das ist ein echtes Forge 1.12.2
+//                      mit dem fertigen Jar im mods-Ordner: Nur dort heißen die Minecraft-Methoden wie beim
+//                      Spieler, und davon hängt ab, ob die Mod ihre Stelle im Spiel findet.
+// -PcompatJar=<pfad>   anderes fertiges Jar testen
+// -PohneMod            Kontrolllauf ohne die Mod: dann müssen die Fackeln weggespült werden
+def selftestMode = project.hasProperty('selftest')
+def compatJar = project.findProperty('compatJar')
+def ohneMod = project.hasProperty('ohneMod')
+def corePlugin = "${mod_group_id}.${mod_id}.core.TorchPlugin"
+
+// Gruppe -> Jar-Name
+def groupVersions = group_versions.split(',').collect { it.trim() }
+def mcLabel = groupVersions.size() > 1 ? "${groupVersions.first()}-${groupVersions.last()}" : groupVersions.first()
+
+group = mod_group_id
+version = "${mod_version}-${mcLabel}"
+
+base {
+    archivesName = "${mod_id}-forge"
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(java_version as int))
+    }
+}
+
+minecraft {
+    mcVersion.set(minecraft_version)
+    mcpMappingChannel.set(mapping_channel)
+    mcpMappingVersion.set(mapping_version)
+    username.set('Developer')
+}
+
+jar {
+    manifest {
+        // Damit Forge beim Start auch die Klasse mit der Änderung am Wasser lädt (TorchPlugin)
+        attributes([
+                'FMLCorePlugin'              : corePlugin,
+                'FMLCorePluginContainsFMLMod': 'true'
+        ])
+    }
+}
+
+// Test-Mod: eigenes Jar, nie im veröffentlichten Jar
+def selftestSources = sourceSets.create('selftest')
+selftestSources.compileClasspath += sourceSets.main.compileClasspath
+def selftestJar = tasks.register('selftestJar', Jar) {
+    from selftestSources.output
+    archiveBaseName = "${mod_id}_selftest"
+    archiveClassifier = 'dev'
+}
+
+// Start aus dem Quellcode zum Ausprobieren
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+    workingDir = file('run')
+    doFirst { file('run').mkdirs() }
+    extraJvmArgs.add("-Dfml.coreMods.load=${corePlugin}".toString())
+}
+
+// Automatischer Test im fertigen Spiel. reobfSelftestJar legt RetroFuturaGradle selbst an.
+if (selftestMode) {
+    def gameDir = file("run-selftest/${minecraft_version}${ohneMod ? '-ohne-mod' : ''}")
+    def mods = [tasks.named('reobfSelftestJar')]
+    if (!ohneMod) {
+        mods += compatJar ? file(compatJar) : tasks.named('reobfJar')
+    }
+    def modFiles = files(mods)
+    tasks.matching { it.name in ['runObfClient', 'runObfServer'] }.configureEach {
+        inputs.files(modFiles)
+        workingDir = gameDir
+        extraJvmArgs.add("-Dunderwatertorches.selftest=${ohneMod ? 'ohne-mod' : 'mit-mod'}".toString())
+        doFirst {
+            def modsDir = new File(gameDir, 'mods')
+            project.delete(modsDir)
+            project.copy {
+                from modFiles
+                into modsDir
+            }
+        }
+    }
+}
+
+processResources {
+    def replaceProperties = [
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_version      : mod_version,
+            mod_description  : mod_description,
+            mod_authors      : mod_authors,
+            minecraft_version: minecraft_version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching('mcmod.info') {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

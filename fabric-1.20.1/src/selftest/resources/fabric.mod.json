@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "underwatertorches_selftest",
+  "version": "1.0.0",
+  "name": "UnderwaterTorches Selftest",
+  "description": "Nur für automatische Tests. Wird nie veröffentlicht.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "client": ["de.maxi.underwatertorches.selftest.UnderwatertorchesSelftest"],
+    "server": ["de.maxi.underwatertorches.selftest.UnderwatertorchesSelftest"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.0"
+  }
+}

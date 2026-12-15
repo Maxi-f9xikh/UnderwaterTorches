@@ -1,0 +1,180 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.38'
+}
+
+// --- Testmodus (siehe README, Abschnitt "Testen") ---------------------------------------
+// -Pselftest              runClient/runServer laufen als automatischer Test
+// -PtestMc=<version>      Test auf einer anderen Minecraft-Version der Gruppe
+// -PtestLoader=<version>  Forge-Version dazu
+// -PcompatJar=<pfad>      statt des Quellcodes ein fertiges Jar testen
+// -PohneMod              Kontrolllauf ohne die Mod: dann müssen die Fackeln weggespült werden
+def selftestMode = project.hasProperty('selftest')
+def testMc = project.findProperty('testMc') ?: minecraft_version
+def testLoader = project.findProperty('testLoader') ?: forge_version
+def compatJar = project.findProperty('compatJar')
+def ohneMod = project.hasProperty('ohneMod')
+def eigenerCode = !compatJar && !ohneMod
+
+// Gruppe -> Jar-Name und erlaubte Minecraft-Versionen (genau die getesteten)
+def groupVersions = group_versions.split(',').collect { it.trim() }
+def mcLabel = groupVersions.size() > 1 ? "${groupVersions.first()}-${groupVersions.last()}" : groupVersions.first()
+def mcVersionRange = groupVersions.collect { "[${it}]" }.join(',')
+
+group = mod_group_id
+version = "${mod_version}-${mcLabel}"
+
+base {
+    archivesName = "${mod_id}-forge"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+}
+
+// Test-Mod: nur in der Entwicklungsumgebung, nie im veröffentlichten Jar
+def selftestSources = sourceSets.create('selftest')
+// Versionsabhängiger Teil des Test-Helfers (Welt erstellen): world-<mc>/ falls vorhanden, sonst world/
+def worldVariant = file("src/selftest/world-${testMc}").exists() ? "src/selftest/world-${testMc}" : 'src/selftest/world'
+selftestSources.java.srcDir(worldVariant)
+configurations.named(selftestSources.implementationConfigurationName) {
+    extendsFrom configurations.minecraft
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: testMc
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file(selftestMode ? "run-selftest/${testMc}${ohneMod ? '-ohne-mod' : ''}" : 'run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            if (selftestMode) {
+                property 'underwatertorches.selftest', ohneMod ? 'ohne-mod' : 'mit-mod'
+            }
+
+            mods {
+                if (eigenerCode) {
+                    "${mod_id}" {
+                        source sourceSets.main
+                    }
+                }
+                if (selftestMode) {
+                    underwatertorches_selftest {
+                        source selftestSources
+                    }
+                }
+            }
+        }
+
+        client {
+        }
+
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+// Mixins: Im fertigen Spiel heißen die Minecraft-Methoden anders; die Refmap übersetzt die Namen.
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    if (eigenerCode) {
+        config "${mod_id}.mixins.json"
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${testMc}-${testLoader}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+// Fertiges Jar statt Quellcode testen: Das Jar wird für die Entwicklungsumgebung umgemappt und in den
+// mods-Ordner des Testlaufs gelegt (Abhängigkeiten auf dem Klassenpfad erkennt Forge nicht als Mod).
+// Die Version in den Koordinaten ist der Hash des Jars, damit ForgeGradle nichts Altes aus dem Cache nimmt.
+if (compatJar) {
+    def jarFile = file(compatJar)
+    def compatVersion = jarFile.bytes.digest('SHA-1').take(12)
+    def compatDir = layout.buildDirectory.dir('compat').get().asFile
+    compatDir.mkdirs()
+    copy {
+        from jarFile
+        into compatDir
+        rename { "underwatertorches-compat-${compatVersion}.jar" }
+    }
+    repositories {
+        flatDir { dirs compatDir }
+    }
+    def compatMod = configurations.create('compatMod')
+    dependencies.add(compatMod.name, fg.deobf("local:underwatertorches-compat:${compatVersion}"))
+    def installCompatMod = tasks.register('installCompatMod', Sync) {
+        from compatMod
+        into file("run-selftest/${testMc}${ohneMod ? '-ohne-mod' : ''}/mods")
+    }
+    tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        dependsOn installCompatMod
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: mcVersionRange,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    doFirst {
+        if (testMc != minecraft_version || compatJar) {
+            throw new GradleException('Mit -PtestMc/-PcompatJar wird nur getestet, nicht gebaut.')
+        }
+    }
+    manifest {
+        attributes([
+                "MixinConfigs"            : "${mod_id}.mixins.json".toString(),
+                "Specification-Title"     : mod_id,
+                "Specification-Vendor"    : mod_authors,
+                "Specification-Version"   : "1",
+                "Implementation-Title"    : project.name,
+                "Implementation-Version"  : project.jar.archiveVersion,
+                "Implementation-Vendor"   : mod_authors,
+                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Test-Mod als eigenes Jar (build/selftest), um das fertige Jar auch in einer echten Forge-Installation zu testen:
+// gradlew selftestJar, dann beide Jars in den mods-Ordner und mit -Dunderwatertorches.selftest=mit-mod starten
+tasks.register('selftestJar', Jar) {
+    from selftestSources.output
+    archiveBaseName = "${mod_id}_selftest"
+    destinationDirectory = layout.buildDirectory.dir('selftest')
+    finalizedBy 'reobfSelftestJar'
+}
+reobf {
+    selftestJar {}
+}

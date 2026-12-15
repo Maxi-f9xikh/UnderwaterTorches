@@ -1,0 +1,118 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+
+// --- Testmodus (siehe README, Abschnitt "Testen") ---------------------------------------
+// -Pselftest              runClient/runServer laufen als automatischer Test
+// -PtestMc=<version>      Test auf einer anderen Minecraft-Version der Gruppe
+// -PtestLoader=<version>  bei Fabric: Fabric-API-Version dazu
+// -PcompatJar=<pfad>      statt des Quellcodes ein fertiges Jar testen
+// -PohneMod              Kontrolllauf ohne die Mod: dann müssen die Fackeln weggespült werden
+def selftestMode = project.hasProperty('selftest')
+def testMc = project.findProperty('testMc') ?: minecraft_version
+def testFabricApi = project.findProperty('testLoader') ?: fabric_api_version
+def compatJar = project.findProperty('compatJar')
+def ohneMod = project.hasProperty('ohneMod')
+def eigenerCode = !compatJar && !ohneMod
+def gameDir = selftestMode ? "run-selftest/${testMc}${ohneMod ? '-ohne-mod' : ''}" : 'run'
+
+// Gruppe -> Jar-Name und erlaubte Minecraft-Versionen (genau die getesteten)
+def groupVersions = group_versions.split(',').collect { it.trim() }
+def mcLabel = groupVersions.size() > 1 ? "${groupVersions.first()}-${groupVersions.last()}" : groupVersions.first()
+def mcVersionsJson = groupVersions.collect { "\"${it}\"" }.join(', ')
+
+group = mod_group_id
+version = "${mod_version}-${mcLabel}"
+
+base {
+    archivesName = "${mod_id}-fabric"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+}
+
+// Test-Mod: nur in der Entwicklungsumgebung, nie im veröffentlichten Jar
+def selftestSources = sourceSets.create('selftest')
+// Versionsabhängiger Teil des Test-Helfers (Welt erstellen): world-<mc>/ falls vorhanden, sonst world/
+def worldVariant = file("src/selftest/world-${testMc}").exists() ? "src/selftest/world-${testMc}" : 'src/selftest/world'
+selftestSources.java.srcDir(worldVariant)
+selftestSources.compileClasspath += sourceSets.main.compileClasspath
+// Beim Test eines fertigen Jars darf der eigene Quellcode nicht mitgeladen werden
+selftestSources.runtimeClasspath += !eigenerCode
+        ? sourceSets.main.runtimeClasspath - sourceSets.main.output
+        : sourceSets.main.runtimeClasspath
+
+loom {
+    mods {
+        if (eigenerCode) {
+            "${mod_id}" {
+                sourceSet sourceSets.main
+            }
+        }
+        if (selftestMode) {
+            underwatertorches_selftest {
+                sourceSet selftestSources
+            }
+        }
+    }
+
+    runs {
+        configureEach {
+            runDir = gameDir
+            if (selftestMode) {
+                vmArg "-Dunderwatertorches.selftest=${ohneMod ? 'ohne-mod' : 'mit-mod'}"
+                source selftestSources
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${testMc}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${testFabricApi}"
+}
+
+// Fertiges Jar statt Quellcode testen: Es kommt in den mods-Ordner des Testlaufs
+// (Ab 26.1 ist Minecraft nicht mehr verschleiert, umgemappt werden muss nichts).
+if (compatJar) {
+    def installCompatMod = tasks.register('installCompatMod', Sync) {
+        from file(compatJar)
+        into file("${gameDir}/mods")
+    }
+    tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        dependsOn installCompatMod
+    }
+}
+
+processResources {
+    def replaceProperties = [
+            mod_id            : mod_id,
+            mod_name          : mod_name,
+            mod_version       : mod_version,
+            mod_description   : mod_description,
+            mod_authors       : mod_authors,
+            mod_license       : mod_license,
+            minecraft_versions: mcVersionsJson,
+            fabric_api_mod_id : fabric_api_mod_id,
+            java_version      : java_version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching('fabric.mod.json') {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    doFirst {
+        if (testMc != minecraft_version || compatJar) {
+            throw new GradleException('Mit -PtestMc/-PcompatJar wird nur getestet, nicht gebaut.')
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

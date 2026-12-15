@@ -1,0 +1,119 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+
+// --- Testmodus (siehe README, Abschnitt "Testen") ---------------------------------------
+// -Pselftest              runClient/runServer laufen als automatischer Test
+// -PtestMc=<version>      Test auf einer anderen Minecraft-Version der Gruppe
+// -PtestLoader=<version>  NeoForge-Version dazu
+// -PcompatJar=<pfad>      statt des Quellcodes ein fertiges Jar testen
+// -PohneMod              Kontrolllauf ohne die Mod: dann müssen die Fackeln weggespült werden
+def selftestMode = project.hasProperty('selftest')
+def testMc = project.findProperty('testMc') ?: minecraft_version
+def testLoader = project.findProperty('testLoader') ?: neo_version
+def compatJar = project.findProperty('compatJar')
+def ohneMod = project.hasProperty('ohneMod')
+def eigenerCode = !compatJar && !ohneMod
+def runDir = selftestMode ? "run-selftest/${testMc}${ohneMod ? '-ohne-mod' : ''}" : 'run'
+
+// Gruppe -> Jar-Name und erlaubte Minecraft-Versionen (genau die getesteten)
+def groupVersions = group_versions.split(',').collect { it.trim() }
+def mcLabel = groupVersions.size() > 1 ? "${groupVersions.first()}-${groupVersions.last()}" : groupVersions.first()
+def mcVersionRange = groupVersions.collect { "[${it}]" }.join(',')
+
+group = mod_group_id
+version = "${mod_version}-${mcLabel}"
+
+base {
+    archivesName = "${mod_id}-neoforge"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+// Test-Mod: nur in der Entwicklungsumgebung, nie im veröffentlichten Jar
+def selftestSources = sourceSets.create('selftest')
+// Versionsabhängiger Teil des Test-Helfers (Welt erstellen): world-<mc>/ falls vorhanden, sonst world/
+def worldVariant = file("src/selftest/world-${testMc}").exists() ? "src/selftest/world-${testMc}" : 'src/selftest/world'
+selftestSources.java.srcDir(worldVariant)
+
+neoForge {
+    version = testLoader
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            gameDirectory = project.file(runDir)
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+            if (selftestMode) {
+                systemProperty 'underwatertorches.selftest', ohneMod ? 'ohne-mod' : 'mit-mod'
+            }
+        }
+    }
+
+    mods {
+        if (eigenerCode) {
+            "${mod_id}" {
+                sourceSet(sourceSets.main)
+            }
+        }
+        if (selftestMode) {
+            underwatertorches_selftest {
+                sourceSet(selftestSources)
+            }
+        }
+    }
+}
+neoForge.addModdingDependenciesTo(selftestSources)
+
+// Fertiges Jar statt Quellcode testen: Es kommt in den mods-Ordner des Testlaufs.
+// (Ab 1.20.5 nutzt NeoForge auch im fertigen Spiel die Mojang-Namen, umgemappt werden muss nichts.)
+if (compatJar) {
+    def installCompatMod = tasks.register('installCompatMod', Sync) {
+        from file(compatJar)
+        into file("${runDir}/mods")
+    }
+    tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        dependsOn installCompatMod
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version_range: mcVersionRange,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    doFirst {
+        if (testMc != minecraft_version || compatJar) {
+            throw new GradleException('Mit -PtestMc/-PcompatJar wird nur getestet, nicht gebaut.')
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
