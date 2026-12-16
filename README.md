@@ -86,6 +86,10 @@ Während der Tests öffnen sich kurz Spielfenster; `-Bildschirm` schiebt sie auf
 Logs und Bildschirmfotos liegen in `logs\<Ordner>\`. Die Test-Mod liegt in `src/selftest` und kommt nie ins
 veröffentlichte Jar. Testwelten landen in `run-selftest\`. Ein `-` in der Tabelle heißt: nicht getestet.
 
+Zusätzlich lief das fertige Jar am 2026-12-16 in echten Installationen (nur Client), so wie Spieler es benutzen:
+Forge 1.16.5, 1.18.2, 1.19.2, 1.19.3, 1.19.4, 1.20.1, 1.20.2, 1.20.3 und 1.20.4 sowie Fabric 1.16.5 und 1.18.2.
+Alle haben bestanden. Diese Läufe waren von Hand und gehören nicht zu `test-all.ps1`.
+
 Nicht getestet ist das Zusammenspiel mit anderen Mods, zum Beispiel mit deren eigenen Fackeln.
 
 ## Aufbau
@@ -103,17 +107,66 @@ bekommt die nächste freie Nummer nach der höchsten bisher vergebenen.
 
 Die höchste vergebene Nummer ist **1.1.31**; die nächste neue oder geänderte Jar bekommt 1.1.32.
 
+1.1.0 bis 1.1.31 wurden am 2026-12-16 auf Modrinth (`underwater-torch`) und CurseForge (Projekt 1539858) hochgeladen.
+Die Texte der beiden Projektseiten liegen in `docs\`. Die alten 1.0.x-Einträge sind dort unverändert geblieben.
+
 ## Testergebnisse
 
 <!-- TESTS:START -->
-Stand: 2026-12-15 22:26
+Stand: 2026-12-16 01:04
 
 | Ordner | Minecraft | Build | Client | Kontrolle | Server | Hinweis |
 |---|---|---|---|---|---|---|
-| fabric-1.16.5 | 1.16.4 | OK | PASS | - | PASS |  |
-| fabric-1.16.5 | 1.16.5 | OK | PASS | - | PASS |  |
-| fabric-1.18.2 | 1.18.2 | - | PASS | - | - |  |
-| fabric-1.21.1 | 1.21 | - | PASS | - | - |  |
-| forge-1.12.2 | 1.12.2 | - | PASS | PASS | - |  |
-| forge-1.20.1 | 1.20.1 | OK | PASS | - | - |  |
+| fabric-1.16.5 | 1.16.4 | OK | PASS | PASS | PASS |  |
+| fabric-1.16.5 | 1.16.5 | OK | PASS | PASS | PASS |  |
+| fabric-1.18.2 | 1.18.2 | OK | PASS | PASS | PASS |  |
+| fabric-1.19.2 | 1.19.2 | OK | PASS | PASS | PASS |  |
+| fabric-1.19.2 | 1.19.3 | OK | PASS | PASS | PASS |  |
+| fabric-1.19.2 | 1.19.4 | OK | PASS | PASS | PASS |  |
+| fabric-1.20.1 | 1.20 | OK | PASS | PASS | PASS |  |
+| fabric-1.20.1 | 1.20.1 | OK | PASS | PASS | PASS |  |
+| fabric-1.20.1 | 1.20.2 | OK | PASS | PASS | PASS |  |
+| fabric-1.20.4 | 1.20.3 | OK | PASS | PASS | PASS |  |
+| fabric-1.20.4 | 1.20.4 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.1 | 1.21 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.1 | 1.21.1 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.4 | 1.21.2 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.4 | 1.21.3 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.4 | 1.21.4 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.5 | 1.21.5 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.8 | 1.21.6 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.8 | 1.21.7 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.8 | 1.21.8 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.10 | 1.21.9 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.10 | 1.21.10 | OK | PASS | PASS | PASS |  |
+| fabric-1.21.11 | 1.21.11 | OK | PASS | PASS | PASS |  |
+| fabric-26.1 | 26.1 | OK | PASS | PASS | PASS |  |
+| fabric-26.1 | 26.1.1 | OK | PASS | PASS | PASS |  |
+| fabric-26.1 | 26.1.2 | OK | PASS | PASS | PASS |  |
+| fabric-26.2 | 26.2 | OK | PASS | PASS | PASS |  |
+| fabric-26.3 | 26.3 | OK | PASS | PASS | PASS |  |
+| fabric-26.4 | 26.4 | OK | PASS | PASS | PASS |  |
+| forge-1.12.2 | 1.12.2 | OK | PASS | PASS | PASS |  |
+| forge-1.16.5 | 1.16.5 | OK | PASS | PASS | PASS |  |
+| forge-1.18.2 | 1.18.2 | OK | PASS | PASS | PASS |  |
+| forge-1.19.2 | 1.19.2 | OK | PASS | PASS | PASS |  |
+| forge-1.19.2 | 1.19.3 | OK | PASS | PASS | PASS |  |
+| forge-1.19.2 | 1.19.4 | OK | PASS | PASS | PASS |  |
+| forge-1.20.1 | 1.20.1 | OK | PASS | PASS | PASS |  |
+| forge-1.20.1 | 1.20.2 | OK | PASS | PASS | PASS |  |
+| forge-1.20.4 | 1.20.3 | OK | PASS | PASS | PASS |  |
+| forge-1.20.4 | 1.20.4 | OK | PASS | PASS | PASS |  |
+| neoforge-1.20.4 | 1.20.4 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.1 | 1.21 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.1 | 1.21.1 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.4 | 1.21.3 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.4 | 1.21.4 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.5 | 1.21.5 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.8 | 1.21.8 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.10 | 1.21.10 | OK | PASS | PASS | PASS |  |
+| neoforge-1.21.11 | 1.21.11 | OK | PASS | PASS | PASS |  |
+| neoforge-26.1.2 | 26.1.2 | OK | PASS | PASS | PASS |  |
+| neoforge-26.2 | 26.2 | OK | PASS | PASS | PASS |  |
+| neoforge-26.3 | 26.3 | OK | PASS | PASS | PASS |  |
+| neoforge-26.4 | 26.4 | OK | PASS | PASS | PASS |  |
 <!-- TESTS:END -->

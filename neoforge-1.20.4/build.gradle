@@ -104,6 +104,10 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching(['META-INF/mods.toml']) {
         expand replaceProperties
     }
+    // Im Kontrolllauf darf NeoForge auch die Beschreibung der Mod nicht finden, sonst lädt es sie halb
+    if (ohneMod) {
+        exclude '**/*'
+    }
 }
 
 tasks.named('jar', Jar).configure {
