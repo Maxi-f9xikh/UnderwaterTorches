@@ -1,0 +1,132 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+// --- Testmodus (siehe README, Abschnitt "Testen") ---------------------------------------
+// -Pselftest              runClient/runServer laufen als automatischer Test
+// -PtestMc=<version>      Test auf einer anderen Minecraft-Version der Gruppe
+// -PtestLoader=<version>  Forge-Version dazu
+// -PcompatJar=<pfad>      dieses Jar testen (sonst das zuletzt hier gebaute)
+// -PohneMod              Kontrolllauf ohne die Mod: dann müssen die Fackeln weggespült werden
+//
+// Forge benutzt ab 1.20.6 im Spiel und in der Entwicklungsumgebung dieselben Namen. Deshalb liegt beim
+// Test immer das fertige Jar im mods-Ordner, und das Projekt selbst enthält nur die Test-Mod.
+def selftestMode = project.hasProperty('selftest')
+def testMc = project.findProperty('testMc') ?: minecraft_version
+def testLoader = project.findProperty('testLoader') ?: forge_version
+def ohneMod = project.hasProperty('ohneMod')
+def gameDir = selftestMode ? "run-selftest/${testMc}${ohneMod ? '-ohne-mod' : ''}" : 'run'
+
+// Gruppe -> Jar-Name und erlaubte Minecraft-Versionen (genau die getesteten)
+def groupVersions = group_versions.split(',').collect { it.trim() }
+def mcLabel = groupVersions.size() > 1 ? "${groupVersions.first()}-${groupVersions.last()}" : groupVersions.first()
+def mcVersionRange = groupVersions.collect { "[${it}]" }.join(',')
+
+group = mod_group_id
+version = "${mod_version}-${mcLabel}"
+
+base {
+    archivesName = "${mod_id}-forge"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    // Forge bringt Mixin 0.8.7 mit, das nur Klassen bis Java 21 versteht
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    disableAutoTargetJvm() // Forge selbst verlangt Java 25, und damit läuft auch das Spiel
+}
+
+if (selftestMode) {
+    sourceSets.main {
+        java.srcDirs = ['src/selftest/java', 'src/selftest/world']
+        resources.srcDirs = ['src/selftest/resources']
+    }
+}
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir(gameDir)
+            if (selftestMode) {
+                systemProperty 'underwatertorches.selftest', ohneMod ? 'ohne-mod' : 'mit-mod'
+            }
+        }
+
+        register('client')
+
+        register('server') {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${testMc}-${testLoader}")
+    // Minecraft bringt 5.0.4 mit; Gradle nimmt sonst je nach Version 6.0, damit startet Forge 1.21 nicht
+    implementation('net.sf.jopt-simple:jopt-simple:5.0.4') {
+        version { strictly '5.0.4' }
+    }
+}
+
+if (selftestMode && !ohneMod) {
+    def compatJar = file(project.findProperty('compatJar') ?: "build/libs/${mod_id}-forge-${mod_version}-${mcLabel}.jar")
+    def installCompatMod = tasks.register('installCompatMod', Sync) {
+        from compatJar
+        into file("${gameDir}/mods")
+    }
+    tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        dependsOn installCompatMod
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version_range: mcVersionRange,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching('META-INF/mods.toml') {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    doFirst {
+        if (selftestMode || testMc != minecraft_version) {
+            throw new GradleException('Mit -Pselftest/-PtestMc wird nur getestet, nicht gebaut.')
+        }
+    }
+    manifest {
+        attributes([
+                "MixinConfigs"          : "${mod_id}.mixins.json".toString(),
+                "Specification-Title"   : mod_id,
+                "Specification-Vendor"  : mod_authors,
+                "Specification-Version" : "1",
+                "Implementation-Title"  : project.name,
+                "Implementation-Version": project.version,
+                "Implementation-Vendor" : mod_authors
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

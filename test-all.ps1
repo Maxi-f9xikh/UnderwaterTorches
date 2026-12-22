@@ -16,6 +16,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools\common.ps1')
+. (Join-Path $PSScriptRoot 'tools\platz.ps1')
+
+# Bau und Spiel laufen nur mit einem freien Platz (höchstens zwei gleichzeitig, siehe tools\platz.ps1)
+function Invoke-GradleMitPlatz {
+    Enter-Platz
+    try { return Invoke-Gradle @args } finally { Exit-Platz }
+}
 
 $Only = Split-List $Only
 $Stufen = Split-List $Stufen
@@ -46,6 +53,11 @@ function Initialize-RunDir {
     }
     Get-ChildItem (Join-Path $RunDir 'saves') -Directory -Filter 'selftest-*' -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force
+    # Testspiele ohne Ton
+    $options = Join-Path $RunDir 'options.txt'
+    $lines = @()
+    if (Test-Path $options) { $lines = @(Get-Content $options | Where-Object { $_ -notlike 'soundCategory_master:*' }) }
+    Write-Utf8File $options ((@($lines) + 'soundCategory_master:0.0') -join "`r`n")
     if ($Server) {
         # Minecraft-EULA für den lokalen Test-Server (vom Nutzer erlaubt)
         Write-Utf8File (Join-Path $RunDir 'eula.txt') "eula=true`r`n"
@@ -106,7 +118,7 @@ foreach ($folder in Get-VersionFolders -Only $Only) {
     $build = $null
     if ($Stufen -contains 'build') {
         Write-Host "[$name] Build ..."
-        $build = Invoke-Gradle $folder.FullName @('build') $jdk (Join-Path $logs 'build.log') 30
+        $build = Invoke-GradleMitPlatz $folder.FullName @('build') $jdk (Join-Path $logs 'build.log') 30
     }
     $jar = Get-BuiltJar $folder.FullName $props['mod_version']
     if (($build -and $build -ne 'OK') -or -not $jar) {
@@ -135,7 +147,7 @@ foreach ($folder in Get-VersionFolders -Only $Only) {
             $ownTask = $props[$(if ($isServer) { 'test_server_task' } else { 'test_client_task' })]
             if ($ownTask) { $task = $ownTask }
             $kind = if ($isServer) { 'server' } else { 'client' }
-            $run = Invoke-Gradle $folder.FullName ($gradleArgs + $modArg + $task) $jdk (Join-Path $logs "$stage-$mc.log") 20 (Join-Path $runDir 'crash-reports')
+            $run = Invoke-GradleMitPlatz $folder.FullName ($gradleArgs + $modArg + $task) $jdk (Join-Path $logs "$stage-$mc.log") 20 (Join-Path $runDir 'crash-reports')
             $result = Read-Result (Join-Path $runDir "selftest-$kind.txt")
             $column = $stage.Substring(0, 1).ToUpper() + $stage.Substring(1)
             $new[$column] = if ($run -eq 'OK') { $result.Result } else { $run }

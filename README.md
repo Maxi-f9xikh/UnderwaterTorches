@@ -48,8 +48,9 @@ Gruppe von Minecraft-Versionen; jede Version der Gruppe wird im Spiel getestet.
 | 1.1.27 | `neoforge-26.2` | NeoForge | 26.2 | 25 (Gradle läuft mit 21) |
 | 1.1.28 | `fabric-26.3` | Fabric | 26.3 | 25 (Gradle läuft mit 21) |
 | 1.1.29 | `neoforge-26.3` | NeoForge | 26.3 | 25 (Gradle läuft mit 21) |
-| 1.1.30 | `fabric-26.4` | Fabric | 26.4 | 25 |
-| 1.1.31 | `neoforge-26.4` | NeoForge (Beta) | 26.4 | 25 (Gradle läuft mit 21) |
+| 1.1.32 | `forge-26.4.1` | Forge | 26.4.1 | 25 |
+| 1.1.33 | `fabric-26.4` | Fabric | 26.4 – 26.4.1 | 25 |
+| 1.1.34 | `neoforge-26.4` | NeoForge (Beta) | 26.4 – 26.4.1 | 25 (Gradle läuft mit 21) |
 
 Fabric-Versionen brauchen die Fabric API. Ohne NeoForge-Jar sind: 1.20.2 (dafür gibt es kein
 ModDevGradle) sowie 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1 und 26.1.1 (dafür gibt es nur NeoForge-Betas).
@@ -82,7 +83,9 @@ Getestet wird immer das fertige Jar, nicht der Quellcode:
 - **Kontrolle:** dasselbe ohne die Mod. Jetzt müssen alle Fackeln weggespült werden, sonst sagt der Test nichts aus.
 - **Server:** ein eigener Server startet mit der Mod und prüft dasselbe Becken.
 
-Während der Tests öffnen sich kurz Spielfenster; `-Bildschirm` schiebt sie auf den Bildschirm mit dieser Nummer.
+Unsichtbar testen (eigener Windows-Desktop, nimmt weder Maus noch Fokus weg):
+`.\tools\versteckt.ps1 -Skript "$PWD\test-all.ps1" -Argumente '-Only forge-26.4.1'`. Ohne das öffnen sich kurz
+Spielfenster; `-Bildschirm` schiebt sie auf den Bildschirm mit dieser Nummer.
 Logs und Bildschirmfotos liegen in `logs\<Ordner>\`. Die Test-Mod liegt in `src/selftest` und kommt nie ins
 veröffentlichte Jar. Testwelten landen in `run-selftest\`. Ein `-` in der Tabelle heißt: nicht getestet.
 
@@ -105,15 +108,15 @@ aufsteigend nach Minecraft-Version, pro Version erst Forge, dann Fabric, dann Ne
 oben). Die Nummer sagt also nichts darüber, welcher Code neuer ist. Jede neue oder geänderte Jar
 bekommt die nächste freie Nummer nach der höchsten bisher vergebenen.
 
-Die höchste vergebene Nummer ist **1.1.31**; die nächste neue oder geänderte Jar bekommt 1.1.32.
+Die höchste vergebene Nummer ist **1.1.34**; die nächste neue oder geänderte Jar bekommt 1.1.35.
 
-1.1.0 bis 1.1.31 wurden am 2026-12-16 auf Modrinth (`underwater-torch`) und CurseForge (Projekt 1539858) hochgeladen.
+1.1.0 bis 1.1.31 wurden am 2026-12-16, 1.1.32 bis 1.1.34 am 2026-12-22 auf Modrinth (`underwater-torch`) und CurseForge (Projekt 1539858) hochgeladen.
 Die Texte der beiden Projektseiten liegen in `docs\`. Die alten 1.0.x-Einträge sind dort unverändert geblieben.
 
 ## Testergebnisse
 
 <!-- TESTS:START -->
-Stand: 2026-12-16 01:04
+Stand: 2026-12-22 23:49
 
 | Ordner | Minecraft | Build | Client | Kontrolle | Server | Hinweis |
 |---|---|---|---|---|---|---|
@@ -146,6 +149,7 @@ Stand: 2026-12-16 01:04
 | fabric-26.2 | 26.2 | OK | PASS | PASS | PASS |  |
 | fabric-26.3 | 26.3 | OK | PASS | PASS | PASS |  |
 | fabric-26.4 | 26.4 | OK | PASS | PASS | PASS |  |
+| fabric-26.4 | 26.4.1 | OK | PASS | PASS | PASS |  |
 | forge-1.12.2 | 1.12.2 | OK | PASS | PASS | PASS |  |
 | forge-1.16.5 | 1.16.5 | OK | PASS | PASS | PASS |  |
 | forge-1.18.2 | 1.18.2 | OK | PASS | PASS | PASS |  |
@@ -156,6 +160,7 @@ Stand: 2026-12-16 01:04
 | forge-1.20.1 | 1.20.2 | OK | PASS | PASS | PASS |  |
 | forge-1.20.4 | 1.20.3 | OK | PASS | PASS | PASS |  |
 | forge-1.20.4 | 1.20.4 | OK | PASS | PASS | PASS |  |
+| forge-26.4.1 | 26.4.1 | OK | PASS | PASS | PASS |  |
 | neoforge-1.20.4 | 1.20.4 | OK | PASS | PASS | PASS |  |
 | neoforge-1.21.1 | 1.21 | OK | PASS | PASS | PASS |  |
 | neoforge-1.21.1 | 1.21.1 | OK | PASS | PASS | PASS |  |
@@ -169,4 +174,5 @@ Stand: 2026-12-16 01:04
 | neoforge-26.2 | 26.2 | OK | PASS | PASS | PASS |  |
 | neoforge-26.3 | 26.3 | OK | PASS | PASS | PASS |  |
 | neoforge-26.4 | 26.4 | OK | PASS | PASS | PASS |  |
+| neoforge-26.4 | 26.4.1 | OK | PASS | PASS | PASS |  |
 <!-- TESTS:END -->

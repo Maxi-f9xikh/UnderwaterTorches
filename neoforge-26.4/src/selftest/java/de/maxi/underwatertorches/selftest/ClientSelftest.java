@@ -24,6 +24,7 @@ final class ClientSelftest {
     private static final int TICKS_PER_GIVE = 20;
     private static final int TICKS_FOR_ITEM = 200;
     private static final int TICKS_AFTER_CLICK = 3;
+    private static final int TICKS_FOR_CLICK = 60;
     private static final int TICKS_FOR_WATER = 80;
 
     private enum Step { WAIT_MENU, WAIT_WORLD, ENTER_POOL, PLACE, WAIT_WATER, SCREENSHOT, DONE }
@@ -46,6 +47,7 @@ final class ClientSelftest {
 
     void onClientTick(Minecraft mc) {
         if (step == Step.DONE) return;
+        if (totalTicks == 0) Unsichtbar.an(mc);
         totalTicks++;
         if (pool != null && totalTicks <= TIMEOUT_TICKS) {
             // Ab hier zählen nur Ticks, in denen auch der Server weitergekommen ist: Der PC darf langsam sein
@@ -156,7 +158,10 @@ final class ClientSelftest {
                 nextSpot();
             }
         } else if (stepTicks >= clickTick + TICKS_AFTER_CLICK) {
-            nextSpot();
+            // Erst weiter, wenn der Klick beim Server angekommen ist: Sonst setzt er schon die nächste Fackel aus der Hand
+            boolean[] placed = new boolean[1];
+            onServer(server, () -> placed[0] = TorchPool.isTorch(pool.level.getBlockState(spot.pos)));
+            if (placed[0] || stepTicks >= clickTick + TICKS_FOR_CLICK) nextSpot();
         }
     }
 

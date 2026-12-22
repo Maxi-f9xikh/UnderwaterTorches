@@ -23,11 +23,11 @@ _Does it also bother you that you can't place torches underwater?_
 
 ## Available for:
 
-**Forge:** 1.12.2, 1.16.5, 1.18.2, 1.19.2-1.19.4, 1.20.1-1.20.4
+**Forge:** 1.12.2, 1.16.5, 1.18.2, 1.19.2-1.19.4, 1.20.1-1.20.4, 26.4.1
 
-**Fabric:** 1.16.4-1.16.5, 1.18.2, 1.19.2-1.19.4, 1.20-1.20.4, 1.21-1.21.11, 26.1-26.4 (requires Fabric API)
+**Fabric:** 1.16.4-1.16.5, 1.18.2, 1.19.2-1.19.4, 1.20-1.20.4, 1.21-1.21.11, 26.1-26.4.1 (requires Fabric API)
 
-**NeoForge:** 1.20.4, 1.21-1.21.1, 1.21.3-1.21.5, 1.21.8, 1.21.10-1.21.11, 26.1.2-26.4
+**NeoForge:** 1.20.4, 1.21-1.21.1, 1.21.3-1.21.5, 1.21.8, 1.21.10-1.21.11, 26.1.2-26.4.1
 
 **Multiplayer note:** The mod must be installed on the **server and on every client**. If one side is missing it, players will see wrong blocks. On 1.12.2 it is only needed on the server.
 
